@@ -34,22 +34,23 @@ ISC2 Certified in Cybersecurity (CC); EC-Council Ethical Hacking Essentials (EHE
 - Enrich detection signal with threat intelligence feeds — **ThreatFox**, **AbuseIPDB** — layered against SIEM telemetry and file integrity monitoring (FIM) on critical application and config paths, to separate real adversary infrastructure from background noise earlier than a standard alert would.
 - Configured real-time alerting from the SIEM into a dedicated incident channel, for immediate visibility into high-severity detections outside the console.
 - Authored a formal incident response playbook codifying severity tiers mapped to SIEM rule levels, triage procedures, containment actions, and client notification SLAs.
-- Built and operate an automated, API-driven threat-response pipeline using **CrowdSec**'s community threat-intelligence feed integrated with a **Cloudflare Workers**-based bouncer, operationalizing real-time IP-based enforcement at the edge without manual intervention.
-- Diagnosed a real-IP attribution failure across a multi-service **Docker Compose** deployment — the SIEM's log decoder was silently extracting the reverse proxy's own address instead of the actual client IP from the forwarded-for field — root-caused it down to an invalid regex pattern in a custom decoder, then designed and verified a fix via direct decoder testing before deploying it, so correlation now reflects real client IPs rather than internal proxy addresses.
+- Built and operate an automated, API-driven threat-response pipeline using **CrowdSec**'s community threat-intelligence feed integrated with a custom serverless edge bouncer, operationalizing real-time IP-based enforcement at the edge without manual intervention.
+- Diagnosed a real-IP attribution failure across a multi-service containerized deployment — the SIEM's log decoder was silently extracting the reverse proxy's own address instead of the actual client IP from the forwarded-for field — root-caused it down to an invalid regex pattern in a custom decoder, then designed and verified a fix via direct decoder testing before deploying it, so correlation now reflects real client IPs rather than internal proxy addresses.
 - Operate a custom incident case-management panel layered on the SIEM — automated alert ingestion, deduplication against the source system's own alert IDs, severity/category normalization, SLA-breach timers with escalation, and a full claim → acknowledge → contain → respond lifecycle per incident. Containment and response actions are deliberately logged by a human responder rather than auto-executed — a design choice made specifically so automated remediation never races against the WFC deception layer's own redirect logic.
 - Hardened SSH access across production hosts — key-only authentication, root login disabled, moved off the standard port — backed by a default-deny firewall posture, and ran a Lynis security audit to benchmark the resulting configuration rather than relying on ad hoc hardening steps alone.
+- Extended coverage beyond server and edge telemetry with EDR for endpoint-level detection and MDM for managed device compliance, so visibility isn't limited to what the SIEM sees at the network layer alone.
  
 ### The Construct
-*(Currently under active redesign — the description below reflects the version being rebuilt, not necessarily what's live today.)*
+*(Undergoing a full redesign — details withheld until the new version is ready to be judged on its own merits.)*
  
-Simulation Design & Principal Engineer of The Construct (https://range.ghostports.com, open beta), a real-time, browser-based cyber-range platform spanning multiple simulation tracks — Linux, Windows forensics, and cloud/AWS investigation among them. Fully responsive down to mobile and packaged as an installable Progressive Web App, so the same CLI-driven investigation runs identically on a phone as on a desktop. CMD+CTRL, its flagship simulation, has players issue live commands against a simulated environment to work through a multi-node investigation, with a second detection-engine side watching how they play. Designed the platform's intrusion-detection system, modeling how a production SOC correlates multiple signal types — signature-based, volume/anomaly-based, and behavioral — into a single alerting pipeline, along with an anti-cheat and progression system so results can't be shared or faked, and tiered difficulty that deepens on the same content without a rebuild. Live sessions run through a Game Master console — a single screen controlling a full class or cohort in real time: instant roster provisioning, a moderated class-wide chat channel, and fully refereed Red vs. Blue Versus matches with real incident-response tradeoffs built into the available responses. 17 labs live as of this writing, including a complete SOC Analyst track, with new content added weekly.
+Simulation Design & Principal Engineer of The Construct, a browser-based cyber-range platform with a flagship CLI-driven investigation simulation and its own purpose-built intrusion-detection system modeling real SOC correlation logic. More to come once the rebuild is live.
  
 ### Wave Function Collapse — Deception-Based Early-Warning Tier
 A sub-ban enforcement layer: traffic crossing a suspicion threshold — but short of what trips a hard ban — gets rerouted at the edge to a decoy backend, with request/session logging and existing ban enforcement left fully intact on the real side. Each redirect fires its own real-time alert to a dedicated channel, separate from primary SIEM alerting, giving an early, clean read on an attacker's TTPs before they've done anything ban-worthy — without the real system ever entering their field of view. (See full methodology above.)
  
 ### Current Client Engagements
 - **REDACTED**
-- Prior contract work in IT support and Windows systems hardening (By The Blade Studio; Apex Contracting)
+- Prior contract work in IT support and Windows systems hardening (By The Blade; Apex Contracting)
  
 ---
  
@@ -58,16 +59,17 @@ A sub-ban enforcement layer: traffic crossing a suspicion threshold — but shor
 | Domain | Technologies |
 | :--- | :--- |
 | **Detection & SIEM** | Wazuh |
+| **Endpoint & Device Security** | EDR, MDM |
 | **Custom Detection Engineering** | Custom decoders & detection rules (Wazuh) |
 | **Purple Team / Adversary Emulation** | Caldera (MITRE ATT&CK-mapped emulation), VECTR (coverage tracking) |
 | **Threat Intelligence** | ThreatFox, AbuseIPDB, CrowdSec |
 | **Incident Response / Case Management** | Custom-built incident panel (Flask, SQLite) — automated ingestion & SLA-driven escalation, human-gated response |
 | **Application / Real-Time Stack** | Flask, Flask-SocketIO, service worker + web manifest (PWA) |
-| **Threat Intel & Edge Enforcement** | CrowdSec, Cloudflare Workers |
+| **Threat Intel & Edge Enforcement** | CrowdSec, custom serverless edge bouncer |
 | **Networking** | WireGuard, Nginx (reverse proxy, real-IP correlation) |
 | **Systems Hardening** | CIS benchmarks, Linux/Windows baseline hardening |
 | **Automation & Scripting** | Python, PowerShell, Bash, REST APIs, webhook-driven alerting |
-| **Platforms** | Docker, Docker Compose, systemd, Linux |
+| **Platforms** | Containerized services, systemd, Linux |
  
 ---
  
