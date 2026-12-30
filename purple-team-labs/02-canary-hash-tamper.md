@@ -37,13 +37,14 @@ sha256sum canary.txt | tee evidence/baseline.sha256
 The `printf` command writes the exact text in quotes into a new file: here, one line reading `CANARY-LAB-ONLY fictional record` (the `\n` just tells it to end that line with a newline, the same as pressing Enter). The `>` creates `canary.txt` and puts that line inside it — so the file is not empty, it just holds a short, obviously-fake placeholder line, since nothing about its content matters for this lab, only whether it changes later.
 
 The canary file acts as bait, though it's worth being precise about what kind: a real [canary token](https://canarytokens.org/) (Canarytokens.org's term) usually triggers on *access* — opening a document, resolving a DNS lookup, using a fake credential — via an outbound callback, and for that to work it typically needs to look realistic and enticing, not empty. This lab's `canary.txt` tests a different mechanism: file-integrity monitoring (FIM), which detects "something has been altered in this file," NOT "was this file accessed or opened" the way a Canary Token would. The file doesn't need to look enticing here, because nothing is being lured into opening it — this lab only needs something whose hash changes if it's touched. So "canary" here describes the shared decoy spirit (a fake thing meant to reveal unauthorized interaction), not a literal implementation of a Canarytokens.org-style token. `sha256sum` takes a cryptographic fingerprint — a [SHA-256](https://csrc.nist.gov/publications/detail/fips/180/4/final) hash, part of NIST's official Secure Hash Standard (FIPS 180-4) — of the file right now, while it's still clean, and saves that fingerprint to `evidence/baseline.sha256`.
+
 ### 3. Verify the baseline checks out
 
 ```bash
 sha256sum -c evidence/baseline.sha256
 ```
 
-This re-hashes `canary.txt` and compares it against the saved baseline. You should see `canary.txt: OK` — confirming the baseline was captured correctly before we touch the file.
+This re-hashes `canary.txt` and compares it against the saved baseline. You should see `canary.txt: OK` — confirming the baseline was captured correctly before you touch the file.
 
 ### 4. Tamper the file and confirm detection
 
@@ -100,6 +101,16 @@ An FIM scope addition for the canary file — genuinely deployable, not hypothet
 ```
 
 The canary file needs no custom rule — once it's in the syscheck scope, Wazuh's built-in FIM rules (55xx range) fire automatically on tamper/restore.
+
+## Tools & Services Used
+
+**Tools (software run during this lab):**
+- `printf`, `cat` — used to create the canary file and inspect it after tampering
+- `sha256sum` — used to take the baseline hash and verify it on demand
+- `cp`, `mv`, `echo` — used to back up, tamper, and restore the file
+
+**Services interacted with:**
+- None. This lab is purely local filesystem operations — no network service, no listening port, nothing running in the background at any point. A deliberate contrast with Labs 1 and 3, which both stand up a local service to attack/monitor.
 
 ---
 
