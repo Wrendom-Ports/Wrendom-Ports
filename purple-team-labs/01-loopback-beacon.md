@@ -154,6 +154,18 @@ A custom Wazuh decoder + correlation rule that actually fires on this log format
 
 **Status: deployed and validated.** A decoder and rule pair matching this pattern were added to the  Wazuh manager's `local_decoder.xml` and `local_rules.xml`, syntax-checked by a clean `wazuh-manager` restart (no parse errors in `ossec.log`), with `wazuh-logtest` validation against a real logged line as the next confirming step. The names above are the generic, reusable version for anyone following this lab.)
 
+## Tools & Services Used
+
+**Tools (software run during this lab):**
+- Python 3's built-in `http.server` module — used to build and run the beacon server (`lab_server.py`); no external dependencies
+- `curl` — used to send the simulated beacon requests
+- `ss` — used to confirm the server is actually listening on the expected port
+- `grep`, `cat` — used to inspect the resulting log
+- `pkill` — used to stop the background server during cleanup
+
+**Services interacted with:**
+- The dummy Python HTTP server itself, `127.0.0.1:18089` — the only "service" this lab touches; entirely local, nothing third-party or production involved
+
 ---
 
 *Part of the [Purple Team Labs](./README.md) series. See also: [Lab 2 — Canary-Hash Tamper Detection](./02-canary-hash-tamper.md), and the [Wave Function Collapse Framework](../WFC_FRAMEWORK.md) write-up.*
