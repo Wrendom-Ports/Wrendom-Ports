@@ -6,7 +6,7 @@
 
 ## Objective
 
-Hands-on practice on both sides of a brute-force attack: running a real password-attack tool (`hydra`) against a dummy login service until it actually finds the correct password, then building the threshold-based Wazuh detection that catches both the attack itself and the successful compromise that follows it.
+Hands-on practice on both sides of a complete brute-force attack: running a real password-attack tool (`hydra`), deliberately paced the way a real attacker throttles their attempts to avoid lockouts, against a dummy login service — until it actually finds the correct password — then building the threshold-based Wazuh detection that catches it.
 
 ## MITRE Mapping
 
@@ -44,11 +44,14 @@ def login():
         return "ok", 200
     with open("login_lab.log", "a") as f:
         f.write(f"{ts} FAIL login attempt user={user} ip={ip}\n")
-    return "denied", 401
+    return "denied", 200
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=18090)
 EOF
 ```
 
-The script above, `login_lab.py`, is a minimal Flask web app with exactly one endpoint, `/login`. Unlike a pure "always reject" stub, this one has a real (fake) valid credential baked in — `VALID_USER`/`VALID_PASS` — and actually checks the submitted username and password against it. Get it right, and it logs a `SUCCESS` line and returns `"ok", 200`. Get it wrong, and it logs a `FAIL` line the same as before and returns `"denied", 401`. Nothing here touches a real account — the "valid" credential only exists inside this one throwaway script — but it means hydra has an actual password to find, not just an endless wall of rejections.
+`login_lab.py` is a minimal Flask web app with one endpoint, `/login`, holding a fake valid credential (`VALID_USER`/`VALID_PASS`). It checks the submitted username and password: a match logs `SUCCESS` and returns `"ok"`; anything else logs `FAIL` and returns `"denied"` — both with a normal `200 OK` status, matching how real login forms actually behave (a true `401` is reserved for real browser-level HTTP auth, which almost no web login page uses).
 
 ### 2. Install hydra (if you don't already have it)
 
@@ -56,56 +59,56 @@ The script above, `login_lab.py`, is a minimal Flask web app with exactly one en
 sudo apt install hydra
 ```
 
-`hydra` is a real, widely-used password-cracking/brute-force tool — the same category of tool an actual attacker would reach for against an exposed login form. Using it here, against our own dummy target only, is the genuine red-team side of this exercise, not a stand-in for it.
+`hydra` is a real, widely-used password-cracking/brute-force tool — the same category of tool an actual attacker would reach for against an exposed login form. If Flask isn't already installed either, `sudo apt install python3-flask` gets you that too.
 
 ### 3. Start the dummy login service
 
 ```bash
-python3 login_lab.py &
+python3 login_lab.py > flask_server.log 2>&1 &
 ```
 
-Starts the Flask app in the background (`&`), listening on `127.0.0.1:18090`. Backgrounding it keeps your terminal free for the next steps while it keeps running and logging.
+Starts the Flask app in the background (`&`), listening on `127.0.0.1:18090`. The `> flask_server.log 2>&1` part redirects everything Flask would normally print — its startup banner, and a log line for every single request it handles — into a file instead of onto your screen. Without this, Flask's own output prints into the same terminal you're typing in, and since nothing coordinates the timing between your keystrokes and Flask's background output, the two can visually collide and make your terminal look garbled or broken (it isn't — it's just two things writing to one screen with no traffic cop between them). Redirecting keeps your terminal clean for the rest of the lab. You should just see a job number (`[1] <pid>`) and your prompt return immediately — nothing else.
 
-### 4. Build a small password wordlist
+If you ever want to watch Flask's live activity on purpose, open a *second* terminal and run `tail -f flask_server.log` from inside this same `brute-lab` folder — that's a deliberate, optional choice to watch two things side by side, not something this lab requires.
+
+### 4. Build a realistic password wordlist
 
 ```bash
-printf 'password1\nletmein\nadmin123\nqwerty\nwelcome1\nsummer2026\nP@ssw0rd\niloveyou\ndragon\nmonkey\n' > wordlist.txt
+printf 'password1\n123456\n12345678\nqwerty\nletmein\nadmin123\nwelcome1\niloveyou\nmonkey\nfootball\nbaseball\nmaster\nshadow\nsuperman\ntrustno1\nsunshine\ndragon\nmustang\nninja\njordan23\n' > wordlist.txt
 ```
 
-Ten common, fake throwaway passwords — with the real one, `dragon`, deliberately buried 9th rather than placed first, so hydra has to actually work through the list rather than getting lucky immediately. Real attacker wordlists are the same idea at far larger scale (thousands to millions of entries) — trimmed here so the lab runs in seconds instead of minutes.
+Twenty common real-world passwords (based on frequently-seen "worst passwords" lists), with the actual valid one, `dragon`, deliberately buried 17th rather than near the top — so hydra has to genuinely work through most of the list, the way it would against a real target where you have no idea where in the list (if anywhere) the right password sits.
 
-### 5. Run hydra — Password Guessing (one user, many passwords)
+### 5. Run hydra — Password Guessing (one user, many passwords, deliberately paced)
 
 ```bash
-hydra -f -t 1 -l admin -P wordlist.txt 127.0.0.1 -s 18090 http-post-form "/login:user=^USER^&pass=^PASS^:F=denied"
+hydra -f -t 1 -c 2 -l admin -P wordlist.txt 127.0.0.1 -s 18090 http-post-form "/login:user=^USER^&pass=^PASS^:F=denied"
 ```
 
-This is **T1110.001** (Password Guessing): you pick one specific, known or likely-valid username and try many candidate passwords against it. `-l admin` fixes the username to `admin` (lowercase `-l` = one fixed login name). `-P wordlist.txt` feeds in the password list from Step 4, trying each one in turn against that same account. `-f` tells hydra to stop as soon as it finds a working credential, instead of grinding through the rest of the list pointlessly. `-t 1` runs one attempt at a time instead of hydra's default of several in parallel, so the attempts happen in a predictable, one-at-a-time order you can actually follow. `127.0.0.1 -s 18090` targets our dummy service's address and port. `http-post-form "/login:user=^USER^&pass=^PASS^:F=denied"` tells hydra exactly how to attack a web login form: which endpoint (`/login`), how to fill in the fields (hydra substitutes each attempt into `^USER^`/`^PASS^`), and what text in the response means "this attempt failed" (`F=denied` — matching the literal `"denied"` our Flask app returns on a wrong password).
+This is **T1110.001** (Password Guessing): one specific username, many candidate passwords. `-t 1` runs one attempt at a time instead of hydra's default of several in parallel, so the order is predictable. `-c 2` waits 2 seconds between each attempt ("wait time per login attempt") — real attackers throttle brute-force attempts for exactly this reason: going fast risks tripping an account-lockout policy or rate limiter, going slow helps quietly slip under one. You're about to watch roughly 16 failed attempts play out over about 32 seconds before hydra reaches `dragon` and succeeds — long enough to actually see a brute force happen, not just its instant aftermath.
 
-This time, hydra actually succeeds. Working through the wordlist in order, the first 8 passwords all fail — but the 9th, `dragon`, matches `VALID_PASS`. Right in your terminal, hydra will print something like:
+When it finds the password, hydra prints:
 
 ```
 [18090][http-post-form] host: 127.0.0.1   login: admin   password: dragon
 ```
 
-That line is the actual "we got in" moment of a brute-force attack — a genuinely valid credential, found by a real attack tool, not a demonstration of what finding one would look like. With `-f` set, hydra stops immediately after printing it.
+and stops immediately (`-f`).
 
-### 6. Run hydra — Password Spraying (many users, one password)
+### 6. Run hydra — Password Spraying (many users, one password, fast and parallel)
 
 ```bash
 printf 'admin\nroot\nservice\nbackup\nguest\n' > userlist.txt
 hydra -L userlist.txt -p password1 127.0.0.1 -s 18090 http-post-form "/login:user=^USER^&pass=^PASS^:F=denied"
 ```
 
-This is **T1110.003** (Password Spraying) — the inverse pattern from Step 5. Instead of one username with many passwords, this tries one single, commonly-used password (`password1`) across a whole list of usernames. `-L userlist.txt` (capital `-L`) feeds in multiple usernames instead of one; `-p password1` (lowercase `-p`) now fixes the password instead of the username. Real attackers favor this pattern specifically to avoid account lockouts — hitting one account with 10 wrong passwords in a row often trips a lockout policy, but trying the same single password once against 10 different accounts usually doesn't.
+This is **T1110.003** (Password Spraying) — the inverse pattern: one password, many usernames. Notice this command has no `-t 1` or `-c` — left at hydra's defaults, it runs all 5 attempts in parallel, finishing in well under a second. That's a deliberate contrast, not an inconsistency: real password-spraying is often run exactly this way, fast and broad across many accounts simultaneously, specifically to get a wide set of attempts in before anyone notices — a genuinely different attacker posture than the slow, patient, single-account guessing you just watched in Step 5. Because the attempts run in parallel, the order they land in your log may not match the order listed in `userlist.txt` — that's expected, and is itself a notable pattern: several different usernames, from one source, with near-identical timestamps.
 
-This run won't succeed — `password1` isn't the real password, only `dragon` is, and only for `admin`. That's realistic too: a spray doesn't always land, and failing here isn't a flaw in the lab, it's an honest outcome of the technique.
+This run won't succeed — `password1` isn't the real password, only `dragon` is, and only for `admin`. A spray not landing is a realistic, honest outcome of the technique, not a flaw in the lab.
 
 Side by side, the flag pattern is the whole story:
 - Guessing: `-l <one user>` + `-P <password list>` → fixed user, many passwords
 - Spraying: `-L <user list>` + `-p <one password>` → many users, fixed password
-
-Both commands attack the same dummy `/login` endpoint, using the same `http-post-form "..."` syntax — only the `-l`/`-P` vs `-L`/`-p` flags change, and that single swap is what flips the technique.
 
 ### 7. Confirm the log file exists
 
@@ -113,7 +116,7 @@ Both commands attack the same dummy `/login` endpoint, using the same `http-post
 ls -la login_lab.log
 ```
 
-Before searching inside a file, it's worth confirming it's actually there and has content. `ls -la` lists the file with details: its permissions, size in bytes, and when it was last modified. A non-zero size and a recent timestamp confirms both hydra runs actually wrote to it.
+`ls -la` lists the file with details: permissions, size, and last-modified time — confirming both hydra runs actually wrote to it.
 
 ### 8. Search the log with grep
 
@@ -121,15 +124,15 @@ Before searching inside a file, it's worth confirming it's actually there and ha
 grep FAIL login_lab.log
 ```
 
-`grep` ("global regular expression print") is one of the most common Linux tools there is — it searches through a file's text and prints back only the lines that match whatever pattern you give it. Here, the pattern is the plain word `FAIL`, so it prints every failed attempt: 8 from the password-guessing run (Step 5, everything before `dragon` was tried) plus 5 from the password-spraying run (Step 6) — 13 lines total, from the named file login_lab.py
+`grep` searches through a file's text and prints back only the lines matching your pattern — here, the plain word `FAIL`. You should see 21 lines: 16 from the password-guessing run (Step 5, everything before `dragon` was tried) plus 5 from the password-spraying run (Step 6).
 
-Notice what's missing: the one successful login isn't in this list at all, because its log line says `SUCCESS`, not `FAIL`, and grep only prints lines matching the exact pattern you give it. To find that one, search for it specifically:
+The one successful login won't show up here — its line says `SUCCESS`, not `FAIL`, and grep only prints what you actually ask it to find:
 
 ```bash
 grep SUCCESS login_lab.log
 ```
 
-This should return exactly one line — `user=admin`, the moment `dragon` was accepted. Two different searches, two different (correct) answers, because each one only ever shows you what you actually asked it to find.
+This should return exactly one line — `user=admin`, the moment `dragon` was accepted.
 
 ### 9. Count the matches instead of reading them all
 
@@ -138,7 +141,7 @@ grep -c FAIL login_lab.log
 grep -c SUCCESS login_lab.log
 ```
 
-Adding `-c` ("count") tells grep to print just a single number — how many lines matched — instead of printing every matching line itself. You should see `13` for `FAIL` and `1` for `SUCCESS`: 14 total login attempts, exactly one of which actually worked.
+`-c` ("count") prints just the number of matching lines instead of the lines themselves. You should see `21` for `FAIL` and `1` for `SUCCESS` — 22 total login attempts, exactly one of which worked.
 
 ### 10. View the whole file for full context
 
@@ -146,7 +149,7 @@ Adding `-c` ("count") tells grep to print just a single number — how many line
 cat login_lab.log
 ```
 
-`cat` just prints the entire file's contents, start to finish, with no filtering at all — useful here to see the full picture in order: 8 fails, then 1 success (the password-guessing run), followed by 5 more fails (the password-spraying run) — the complete, real shape of a successful brute-force attack sitting right there in one file.
+`cat` prints the entire file start to finish with no filtering — the complete, real shape of this attack in order: 16 paced fails, 1 success, then 5 fast spraying fails.
 
 ### 11. Clean up
 
@@ -168,25 +171,21 @@ Safe to run even if the folder or process doesn't exist. Start again from Step 1
 
 ## Optional: Remove hydra
 
-If you installed hydra just for this lab and don't want it left on the system afterward:
-
 ```bash
 sudo apt remove hydra
 ```
 
-Not required — hydra is a legitimate, general-purpose tool you may want to keep for future labs or other purple-team work. This is only here for anyone who specifically wants a fully clean system with no trace of it installed.
+Not required — hydra is a legitimate, general-purpose tool you may want to keep for future labs or other purple-team work.
 
 ## What It Teaches
 
-Both sides of a complete brute-force engagement: running a real password-attack tool through two distinct techniques (password guessing and password spraying), watching one of them actually succeed and produce a genuinely valid credential, and then building the detection logic that catches not just the failed-attempt pattern but the far more serious "it worked" moment that follows it.
+A complete, realistically-paced brute-force engagement: a patient, throttled password-guessing attack that actually succeeds, contrasted against a fast, parallel password-spraying attack that doesn't — two genuinely different attacker postures, not just two flag combinations — followed by building the threshold-based detection logic that catches the loud one and, as the Artifact section below gets into, may not catch the quiet one.
 
 ## Run Log — [fill in once run]
 
-_Pending: confirm 13 FAIL + 1 SUCCESS (14 total) logged correctly — 8 fails then a success from the password-guessing run, 5 more fails from the password-spraying run — before building the detection rules._
+_Pending: confirm 21 FAIL + 1 SUCCESS (22 total) logged correctly — 16 paced fails then a success from the password-guessing run, 5 fast fails from the password-spraying run._
 
 ## Artifact for the Real Stack
-
-Two things worth deploying here: the same failed-login decoder/rule as before, plus a second decoder/rule pair for the successful login — and critically, a correlation rule that fires when a success follows a suspected brute-force burst from the same source. That correlation is the real "money shot" from a detection standpoint: a single success on its own is just a normal login, but a success immediately after a cluster of failures from the same IP is a strong signal of a brute-force that worked.
 
 ```xml
 <!-- decoders: custom ossec_decoders/local_decoder.xml -->
@@ -238,7 +237,19 @@ Two things worth deploying here: the same failed-login decoder/rule as before, p
 </group>
 ```
 
-Worth noting: `100200`-`100299` is Wazuh's own documented convention for custom rule IDs, not a proprietary range — a reader's own available IDs may differ. The 8-failures/120-second threshold and the 300-second correlation window are reasonable starting points, not validated production values — tune both against real login patterns (and real hydra run timing) before trusting them in production. Rule 100223 is the one that actually matters most in a real environment: it's the difference between "someone's being hammered with failed logins" (concerning, but often noise) and "someone's failed-login burst just turned into a working login" (an active compromise, worth paging someone for).
+Worth noting: `100200`-`100299` is Wazuh's own documented convention for custom rule IDs, not a proprietary range. The 8-failures/120-second threshold and the 300-second correlation window are reasonable starting points, not validated production values.
+
+**A real finding worth flagging, not just a caveat:** as written, rule 100221's `frequency="8"` threshold is comfortably cleared by Step 5's paced guessing run (16 fails well within 120 seconds) — but Step 6's spraying run, only 5 failed attempts spread across different accounts, stays *under* that threshold and would not trigger the rule on its own. This is a real, common blind spot in naively-tuned brute-force rules: counting failures per source IP catches a loud attack hammering one account, but can miss a quieter spray that deliberately stays under the frequency floor. Catching that properly needs either a lower threshold (more false positives from ordinary typos) or a smarter correlation that specifically weighs *distinct usernames* from one source — the actual signature of a spray — which is out of scope for this lab's rule, but is exactly the kind of gap a real detection engineer needs to go looking for rather than assume away.
+
+## Tools & Services Used
+
+**Tools (software run during this lab):**
+- `hydra` (v9.6) — real password-attack tool; used for both password guessing (Step 5) and password spraying (Step 6)
+- Python 3 + Flask — used to build and run the dummy login service (`login_lab.py`)
+- `printf`, `grep`, `ls`, `cat` — standard Linux utilities used to build the wordlists and inspect the resulting log
+
+**Services interacted with:**
+- The dummy Flask login service itself, `127.0.0.1:18090` — the only "service" this lab touches; entirely local, nothing third-party or production involved
 
 ---
 
