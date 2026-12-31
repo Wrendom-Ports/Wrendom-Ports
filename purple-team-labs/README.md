@@ -22,8 +22,6 @@ Each lab is designed to be run start-to-finish on a disposable local environment
 
 ## Series Conventions
 
-## Series Conventions
-
 - Custom Wazuh decoder/rule IDs in this series use the `100200`–`100299` range (Wazuh's own documented convention for custom rules, not anything proprietary).
 - Every lab includes a "Starting Over" reset block and a cleanup step, so a lab can be safely abandoned mid-way and re-run from scratch.
 - Every lab closes with a "Tools & Services Used" section — a plain accounting of every piece of software run and every service touched, for transparency.
