@@ -11,7 +11,7 @@ Every lab follows the same shape: a safety-scoped walkthrough you can actually r
 | 1 | [Loopback Beacon Detection](./01-loopback-beacon.md) | T1071.001 / T1573 (C2 Communication) | ✅ Complete |
 | 2 | [Canary-Hash Tamper Detection](./02-canary-hash-tamper.md) | T1565.001 (Stored Data Manipulation) | ✅ Complete |
 | 3 | [Local Brute-Force Threshold Detection](./03-brute-force-threshold.md) | T1110.001 / T1110.003 (Brute Force), T1078 (Valid Accounts) | ✅ Complete |
-| 4 | Cron Persistence — a Real FIM Gap, Not a Hypothetical | T1053.003 (Scheduled Task/Job: Cron) | 🔜 In progress |
+| 4 | [Cron Persistence — a Real FIM Gap, Not a Hypothetical](./04-cron-persistence-fim-gap.md) | T1053.003 (Scheduled Task/Job: Cron) | ✅ Complete |
 | 5 | Beacon-Interval Network Analysis | T1071.001 / T1573 (C2 Communication) | 🔜 Planned |
 | 6 | Manual Atomic Technique Walkthrough + auditd | T1082 / T1083 / T1552.001 | 🔜 Planned |
 | 7 | Statistical Beacon Detection on the WFC Decoy Log | T1071.001 / T1573 (C2 Communication) | 🔜 Planned |
