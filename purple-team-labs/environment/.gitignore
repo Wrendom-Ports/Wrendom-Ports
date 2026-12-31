@@ -1,0 +1,3 @@
+# Vagrant's local machine state (VM IDs, private keys, local paths) —
+# generated per-machine, never shared, never committed.
+.vagrant/

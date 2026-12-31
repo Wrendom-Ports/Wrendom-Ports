@@ -1,0 +1,40 @@
+# -*- mode: ruby -*-
+# Purple Team Labs — disposable practice environment
+#
+# Spins up a clean Ubuntu VM with Wazuh (manager) and the tools these labs
+# need (Python/Flask, hydra) already installed, so anyone running these labs
+# doesn't need to touch their own machine at all.
+#
+# Usage:
+#   vagrant up        # build and start the VM (first run installs everything, ~5-10 min)
+#   vagrant ssh        # log into it
+#   vagrant snapshot save clean   # save a "just provisioned" checkpoint
+#   vagrant snapshot restore clean  # reset back to that checkpoint after a lab
+#   vagrant destroy     # tear it down completely
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "ubuntu/jammy64"  # Ubuntu 22.04 LTS
+  config.vm.hostname = "purple-team-lab"
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "purple-team-labs"
+    vb.memory = 4096
+    vb.cpus = 2
+  end
+
+  config.vm.synced_folder "..", "/home/vagrant/purple-team-labs"
+
+  config.vm.provision "shell", path: "provision.sh"
+
+  config.vm.post_up_message = <<~MSG
+    Purple Team Labs VM is ready.
+
+    Run:  vagrant ssh
+    Labs are synced at: ~/purple-team-labs
+    Wazuh manager config: /var/ossec/etc/ossec.conf
+
+    Tip: run `vagrant snapshot save clean` now, before starting a lab, so you
+    can `vagrant snapshot restore clean` afterward instead of destroying and
+    rebuilding the whole VM each time.
+  MSG
+end
