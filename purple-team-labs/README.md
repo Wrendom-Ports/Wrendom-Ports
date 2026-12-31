@@ -12,7 +12,7 @@ Every lab follows the same shape: a safety-scoped walkthrough you can actually r
 | 2 | [Canary-Hash Tamper Detection](./02-canary-hash-tamper.md) | T1565.001 (Stored Data Manipulation) | ✅ Complete |
 | 3 | [Local Brute-Force Threshold Detection](./03-brute-force-threshold.md) | T1110.001 / T1110.003 (Brute Force), T1078 (Valid Accounts) | ✅ Complete |
 | 4 | [Cron Persistence — a Real FIM Gap, Not a Hypothetical](./04-cron-persistence-fim-gap.md) | T1053.003 (Scheduled Task/Job: Cron) | ✅ Complete |
-| 5 | Beacon-Interval Network Analysis | T1071.001 / T1573 (C2 Communication) | 🔜 Planned |
+| 5 | [Beacon-Interval Analysis — Catching What Cadence Alone Misses](./05-beacon-interval-analysis.md) | T1071.001 / T1573 (C2 Communication) | ✅ Complete |
 | 6 | Manual Atomic Technique Walkthrough + auditd | T1082 / T1083 / T1552.001 | 🔜 Planned |
 | 7 | Statistical Beacon Detection on the WFC Decoy Log | T1071.001 / T1573 (C2 Communication) | 🔜 Planned |
 
@@ -22,9 +22,12 @@ Each lab is designed to be run start-to-finish on a disposable local environment
 
 ## Series Conventions
 
+## Series Conventions
+
 - Custom Wazuh decoder/rule IDs in this series use the `100200`–`100299` range (Wazuh's own documented convention for custom rules, not anything proprietary).
 - Every lab includes a "Starting Over" reset block and a cleanup step, so a lab can be safely abandoned mid-way and re-run from scratch.
 - Every lab closes with a "Tools & Services Used" section — a plain accounting of every piece of software run and every service touched, for transparency.
+- Labs reach for an industry-standard tool when one actually fits the job — `hydra` for brute force in Lab 3, no reason to reinvent that — but when a lab's detection idea doesn't have an off-the-shelf tool built for it, a new one gets built, and kept as its own file in the repo when it's genuinely useful beyond that one lab (`beacon_analyzer.py` from Lab 5, for instance).
 
 ## Running These Labs Yourself
 
