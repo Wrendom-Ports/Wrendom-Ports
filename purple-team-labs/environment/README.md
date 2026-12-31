@@ -2,11 +2,20 @@
 
 This folder holds the disposable VM setup for running these labs — see the main [Purple Team Labs README](../README.md) for the quick-start commands (`vagrant up`, `vagrant ssh`, etc.).
 
-This file covers one real hurdle you're likely to hit on the way there: installing VirtualBox on a machine with **UEFI Secure Boot** enabled.
+This file covers one real hurdle you may hit on the way there: installing VirtualBox on a **Linux host** with **UEFI Secure Boot** enabled in firmware.
+
+## System Requirements
+
+- **Host OS:** Linux (this setup was built and tested on Linux Mint), macOS, or Windows — anywhere VirtualBox and Vagrant run. If you're on macOS or Windows, the steps are the same minus the Secure Boot/MOK walkthrough below.
+- **RAM:** 8GB minimum on the host, 16GB comfortable. The VM itself is allocated 4GB (set in the `Vagrantfile`), so the host needs enough left over to not choke.
+- **CPU:** The VM uses 2 cores — a quad-core host or better is recommended.
+- **Disk:** At least 15GB free. The base Ubuntu box, the Wazuh manager package (639MB alone), and VM overhead add up fast.
+- **Software:** [VirtualBox](https://www.virtualbox.org/) and [Vagrant](https://www.vagrantup.com/downloads) installed on the host.
+- **Network:** An internet connection for the first `vagrant up` — it downloads the base box and installs everything fresh (~5-10 minutes).
 
 ## Troubleshooting: VirtualBox + Secure Boot (MOK enrollment)
 
-If your machine has Secure Boot enabled (most modern Windows/Linux dual-boot and pre-built machines do by default), installing VirtualBox will trigger a one-time setup step before it can actually work. Here's what you'll see, why it happens, and exactly how to get through it.
+This only applies to **Linux hosts** — macOS and Windows never hit this, since it's specifically about loading a VirtualBox kernel module into a running Linux kernel. On Linux, whether you hit it depends on whether Secure Boot is enabled in firmware: it's common on modern pre-built machines and Windows/Linux dual-boot setups (often the factory default), but plenty of people disable it, run older non-UEFI hardware, or run Linux in a VM of their own — none of those will see this. If `sudo apt install -y virtualbox` just finishes cleanly with no blue screen, you can skip this whole section. It also only happens once per machine — after your kernel trusts the key, future VirtualBox installs won't ask again.
 
 ### What you'll see
 
