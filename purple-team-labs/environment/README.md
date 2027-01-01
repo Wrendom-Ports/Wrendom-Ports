@@ -13,6 +13,18 @@ This file covers one real hurdle you may hit on the way there: installing Virtua
 - **Software:** [VirtualBox](https://www.virtualbox.org/) and [Vagrant](https://www.vagrantup.com/downloads) installed on the host.
 - **Network:** An internet connection for the first `vagrant up` — it downloads the base box and installs everything fresh (~5-10 minutes).
 
+## Quick Setup (Linux)
+
+Rather than installing VirtualBox and Vagrant by hand, run the bootstrap script from this folder:
+
+```bash
+./install-host-deps.sh
+```
+
+It auto-detects your Linux distro family (Debian/Ubuntu/Mint, Fedora/RHEL, or Arch) and installs both. The Debian/Ubuntu/Mint path is tested end-to-end, including the Secure Boot/MOK walkthrough below, which it will guide you through interactively if needed. The Fedora/RHEL and Arch paths are implemented but not yet live-tested.
+
+If you'd rather install manually, or the script doesn't cover your distro, the manual steps (including the Secure Boot details) are below.
+
 ## Troubleshooting: VirtualBox + Secure Boot (MOK enrollment)
 
 This only applies to **Linux hosts** — macOS and Windows never hit this, since it's specifically about loading a VirtualBox kernel module into a running Linux kernel. On Linux, whether you hit it depends on whether Secure Boot is enabled in firmware: it's common on modern pre-built machines and Windows/Linux dual-boot setups (often the factory default), but plenty of people disable it, run older non-UEFI hardware, or run Linux in a VM of their own — none of those will see this. If `sudo apt install -y virtualbox` just finishes cleanly with no blue screen, you can skip this whole section. It also only happens once per machine — after your kernel trusts the key, future VirtualBox installs won't ask again.
