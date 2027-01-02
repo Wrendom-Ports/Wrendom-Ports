@@ -2,7 +2,7 @@
  
 **Status**: Complete -- live-tested end-to-end in the disposable Vagrant VM, 2027-01-02 (three separate test sources confirmed: a full scanner caught at `HIGH` confidence, a real human generating no alert, and a partially-evasive source caught at `MEDIUM`).
  
-**What this lab is**: fully self-contained, and genuinely independent of every other lab in this series -- no timing, no statistics, nothing shared with Lab 5's coefficient-of-variation approach. You'll build two separate detection signals, one at a time, fully explained on its own terms, then combine them into one triage script.
+**What this lab is**: fully self-contained, and genuinely independent of every other lab in this series -- no timing, no statistics, nothing shared with Lab 5's coefficient-of-variation approach. You'll build two separate detection signals, one at a time, fully explained on its own terms, then combine them into one triage script. Together, those two signals teach two independent, non-statistical ways to tell a script from a person just from the shape of what they request and how they ask for it -- and that combining independent signals catches what evading either one alone would miss. Not every useful detection needs timing or a statistics class; sometimes the giveaway is just "nobody browses in wordlist order," or "real browsers are chatty and scripts usually aren't."
  
 **Why it matters**: anyone hitting a decoy/honeypot layer is already suspicious by definition -- nobody finds it by accident. The real question for a SOC analyst is *how urgently do I need to react?* A script or scanner can escalate in seconds and deserves immediate containment. A human operator manually poking around gives you more time to watch and learn their intent. This lab builds the triage that tells the two apart, using nothing but the shape of the requests themselves.
  
@@ -423,7 +423,6 @@ This source faked its way past Signal B entirely -- but it still couldn't fake S
  
 **Tuning note**: `MIN_MATCHES = 4` and `MIN_BROWSER_HEADERS = 2` are starting guesses against a 9-entry demo wordlist -- a real recon wordlist often has hundreds of entries, so `MIN_MATCHES` should scale with the real list's size. Also worth allowlisting known-legitimate automated traffic (your own uptime monitors, search engine crawlers) before trusting this to page anyone, since those are automated too and would otherwise trip Signal B.
  
-**What it teaches**: two independent, non-statistical ways to tell a script from a person just from the shape of what they request and how they ask for it -- and that combining independent signals catches what evading either one alone would miss. Not every useful detection needs timing or a statistics class; sometimes the giveaway is just "nobody browses in wordlist order," or "real browsers are chatty and scripts usually aren't."
- 
 **Next step**: with Labs 1-7 now covering regular-interval beaconing, jitter-tolerant statistical detection, canary-hash tampering, brute-force thresholds, cron persistence gaps, the auditd watch-rule gap, and now structural decoy-visitor triage, the next and final new direction for this series is Lab 8: Pass-the-Hash on Linux (via Samba + Impacket, no Windows/AD required) -- a credential-based technique, rounding the series out beyond timing- and behavior-based detection.
  
+
